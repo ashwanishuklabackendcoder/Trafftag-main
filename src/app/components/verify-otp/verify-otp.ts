@@ -60,9 +60,22 @@ export class VerifyOtp implements OnInit {
           this.successMessage.set('OTP verification successful! Logging you in...');
           
           setTimeout(() => {
-            // Redirect based on email role (admin vs customer portal)
-            if (this.email().toLowerCase() === 'admin@trafftag.com') {
+            const targetToken = token || localStorage.getItem('accessToken') || '';
+            let userRole = 'Customer';
+            if (targetToken) {
+              try {
+                const payload = JSON.parse(atob(targetToken.split('.')[1]));
+                const r = payload['http://schemas.microsoft.com/ws/2008/06/identity/claims/role'] || payload.role;
+                const roles = Array.isArray(r) ? r : [r];
+                if (roles.includes('Admin') || roles.includes('Administrator')) userRole = 'Admin';
+                else if (roles.includes('Agent')) userRole = 'Agent';
+              } catch (e) {}
+            }
+
+            if (this.email().toLowerCase() === 'admin@trafftag.com' || userRole === 'Admin') {
               this.router.navigate(['/admin']);
+            } else if (userRole === 'Agent') {
+              this.router.navigate(['/agent']);
             } else {
               this.router.navigate(['/portal']);
             }

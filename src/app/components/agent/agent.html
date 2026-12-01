@@ -1,0 +1,510 @@
+<div class="agent-container">
+  <!-- Mobile Header Bar -->
+  <header class="mobile-header">
+    <button class="mobile-menu-toggle" (click)="toggleMobileSidebar()" aria-label="Toggle Navigation Menu">
+      <i class="fa-solid fa-bars"></i>
+    </button>
+    <div class="sidebar-brand mobile-brand" [routerLink]="['/']">
+      <img src="trafftag-shield.png" alt="TraffTag Logo" class="custom-logo-img" style="height: 44px; width: auto; object-fit: contain; mix-blend-mode: multiply; background: transparent;" />
+    </div>
+    <div class="user-avatar-small">{{ userInitials() }}</div>
+  </header>
+
+  <!-- Mobile Sidebar Overlay Backdrop -->
+  @if (isMobileSidebarOpen()) {
+    <div class="mobile-sidebar-overlay" (click)="toggleMobileSidebar()"></div>
+  }
+
+  <!-- Sidebar -->
+  <aside class="sidebar" [class.mobile-open]="isMobileSidebarOpen()">
+    <!-- Mobile Close Button -->
+    <button class="mobile-sidebar-close" (click)="toggleMobileSidebar()" aria-label="Close Navigation Menu">
+      <i class="fa-solid fa-xmark"></i>
+    </button>
+
+    <!-- Sidebar Brand -->
+    <div class="sidebar-brand custom-logo-block" [routerLink]="['/']">
+      <img src="trafftag-logo.png" alt="TraffTag Logo" class="custom-logo-img" />
+      <div class="logo-tagline">
+        <div class="tag-cursive">Bringing Smiles Back</div>
+      </div>
+    </div>
+
+    <!-- Sidebar Navigation -->
+    <nav class="sidebar-nav">
+      <button class="nav-item" [class.active]="activeTab() === 'dashboard'" (click)="selectTab('dashboard')">
+        <span class="nav-label-group"><i class="fa-solid fa-chart-line nav-icon"></i> KPI Overview</span>
+      </button>
+      <button class="nav-item" [class.active]="activeTab() === 'sales'" (click)="selectTab('sales')">
+        <span class="nav-label-group"><i class="fa-solid fa-bag-shopping nav-icon"></i> Referral Sales</span>
+        @if (totalSalesCount() > 0) {
+          <span class="badge-count">{{ totalSalesCount() }}</span>
+        }
+      </button>
+      <button class="nav-item" [class.active]="activeTab() === 'payouts'" (click)="selectTab('payouts')">
+        <span class="nav-label-group"><i class="fa-solid fa-wallet nav-icon"></i> Commission & Payouts</span>
+      </button>
+      <button class="nav-item" [class.active]="activeTab() === 'profile'" (click)="selectTab('profile')">
+        <span class="nav-label-group"><i class="fa-solid fa-id-card nav-icon"></i> Agent Profile</span>
+      </button>
+    </nav>
+
+    <!-- Certified Partner Promo Banner -->
+    <div class="sidebar-promo-banner">
+      <div class="promo-text">
+        <span class="yellow-highlight">OFFICIAL PARTNER</span>
+        <span class="white-text">TRAFFTAG AGENT</span>
+      </div>
+      <div class="promo-icon">
+        <i class="fa-solid fa-handshake-angle fa-2x"></i>
+      </div>
+      <div class="promo-features">
+        <div class="p-feat">
+          <i class="fa-solid fa-percent"></i>
+          <span>EARN<br>COMMISSION</span>
+        </div>
+        <div class="p-feat">
+          <i class="fa-solid fa-gift"></i>
+          <span>+{{ customerBonusAlerts() }} BONUS<br>ALERTS</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sidebar Footer -->
+    <div class="sidebar-footer">
+      <button class="logout-btn" (click)="logout()">
+        <i class="fa-solid fa-right-from-bracket logout-icon"></i>
+        <span>Logout</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- Main Dashboard Content -->
+  <main class="main-content">
+    <!-- Top Header -->
+    <header class="content-header">
+      <div class="header-welcome">
+        @if (activeTab() === 'dashboard') {
+          <h1>Agent KPI Overview</h1>
+          <p class="subtitle">Monitor referral sales performance, active commissions, and customer onboarding.</p>
+        } @else if (activeTab() === 'sales') {
+          <h1>Referral Sales History</h1>
+          <p class="subtitle">Complete ledger of customer plan purchases attributed to your unique Agent ID.</p>
+        } @else if (activeTab() === 'payouts') {
+          <h1>Commission & Payouts</h1>
+          <p class="subtitle">Review earnings balances, disbursement schedules, and commission rates.</p>
+        } @else if (activeTab() === 'profile') {
+          <h1>Agent Profile & Tools</h1>
+          <p class="subtitle">Manage your personal credentials, referral links, and marketing details.</p>
+        }
+      </div>
+
+      <div class="header-actions">
+        <!-- Agent Code Badge with 1-Click Copy -->
+        <div class="agent-id-pill" (click)="copyAgentCode()" title="Click to copy Agent ID">
+          <span class="agent-id-prefix">AGENT ID:</span>
+          <span class="agent-id-val">{{ agentCode() || 'LOADING' }}</span>
+          <i [class]="copySuccess() ? 'fa-solid fa-check text-success' : 'fa-regular fa-copy'"></i>
+        </div>
+
+        <!-- User Profile Pill -->
+        <div class="user-avatar-pill">
+          <div class="user-avatar-small">{{ userInitials() }}</div>
+          <div class="user-meta">
+            <span class="user-name">{{ nickname() || 'Agent' }}</span>
+            <span class="user-role">Certified Partner</span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Error Alert if any -->
+    @if (errorMessage()) {
+      <div class="alert-banner alert-danger">
+        <i class="fa-solid fa-triangle-exclamation"></i>
+        <span>{{ errorMessage() }}</span>
+      </div>
+    }
+
+    <!-- TAB 1: DASHBOARD OVERVIEW -->
+    @if (activeTab() === 'dashboard') {
+      <div class="tab-panel">
+        <!-- Referral Share Quick Action Card -->
+        <div class="share-hero-card">
+          <div class="share-hero-content">
+            <div class="share-badge">
+              <i class="fa-solid fa-bullhorn"></i> Your Referral Code
+            </div>
+            <h2>Promote TraffTag & Earn Together</h2>
+            <p>
+              When customers enter your Agent ID at checkout, they receive 
+              <strong>+{{ customerBonusAlerts() }} extra alerts</strong>, and you earn an instant 
+              <strong>{{ commissionType() === 'Percentage' ? commissionValue() + '%' : '$' + commissionValue().toFixed(2) }}</strong> commission.
+            </p>
+            <div class="share-actions-row">
+              <div class="code-box">
+                <span class="code-label">Agent ID:</span>
+                <span class="code-text">{{ agentCode() }}</span>
+                <button class="btn-copy-code" (click)="copyAgentCode()">
+                  <i [class]="copySuccess() ? 'fa-solid fa-check' : 'fa-regular fa-copy'"></i>
+                  {{ copySuccess() ? 'Copied' : 'Copy' }}
+                </button>
+              </div>
+              <button class="btn-copy-link" (click)="copyReferralLink()">
+                <i class="fa-solid fa-share-nodes"></i> Copy Referral Link
+              </button>
+            </div>
+          </div>
+          <div class="share-hero-illustration">
+            <i class="fa-solid fa-gift fa-4x text-amber"></i>
+          </div>
+        </div>
+
+        <!-- 4 KPI Stat Cards -->
+        <div class="metrics-grid">
+          <div class="metric-card">
+            <div class="metric-icon-badge card-icon-amber">
+              <i class="fa-solid fa-sack-dollar"></i>
+            </div>
+            <div class="metric-info">
+              <span class="metric-label">TOTAL EARNED</span>
+              <span class="metric-value">${{ totalEarnings().toFixed(2) }}</span>
+              <span class="metric-subtext">Lifetime commissions</span>
+            </div>
+          </div>
+
+          <div class="metric-card">
+            <div class="metric-icon-badge card-icon-emerald">
+              <i class="fa-solid fa-circle-check"></i>
+            </div>
+            <div class="metric-info">
+              <span class="metric-label">APPROVED BALANCE</span>
+              <span class="metric-value">${{ approvedEarnings().toFixed(2) }}</span>
+              <span class="metric-subtext text-emerald">${{ pendingEarnings().toFixed(2) }} pending verification</span>
+            </div>
+          </div>
+
+          <div class="metric-card">
+            <div class="metric-icon-badge card-icon-blue">
+              <i class="fa-solid fa-users"></i>
+            </div>
+            <div class="metric-info">
+              <span class="metric-label">CUSTOMER PURCHASES</span>
+              <span class="metric-value">{{ totalSalesCount() }}</span>
+              <span class="metric-subtext">Tags purchased with ID</span>
+            </div>
+          </div>
+
+          <div class="metric-card">
+            <div class="metric-icon-badge card-icon-indigo">
+              <i class="fa-solid fa-percent"></i>
+            </div>
+            <div class="metric-info">
+              <span class="metric-label">COMMISSION RATE</span>
+              <span class="metric-value">
+                {{ commissionType() === 'Percentage' ? commissionValue() + '%' : '$' + commissionValue().toFixed(2) }}
+              </span>
+              <span class="metric-subtext">{{ commissionType() }} rate model</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Recent Referral Purchases Table Preview -->
+        <div class="section-card">
+          <div class="section-card-header">
+            <div>
+              <h3>Recent Referral Purchases</h3>
+              <p class="section-subtitle">Real-time transactions linked to your partner code</p>
+            </div>
+            <button class="btn-link" (click)="selectTab('sales')">
+              View All Sales <i class="fa-solid fa-arrow-right"></i>
+            </button>
+          </div>
+
+          @if (transactions().length === 0 && !isLoading()) {
+            <div class="empty-state">
+              <div class="empty-state-icon"><i class="fa-solid fa-receipt"></i></div>
+              <h4>No referral sales yet</h4>
+              <p>
+                Share your Agent ID (<strong>{{ agentCode() }}</strong>) with customers. When they enter it during checkout, 
+                they get +{{ customerBonusAlerts() }} extra alerts, and your commission will appear here automatically!
+              </p>
+            </div>
+          } @else {
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Customer</th>
+                    <th>Plan Purchased</th>
+                    <th>Sale Amount</th>
+                    <th>Your Commission</th>
+                    <th>Bonus Given</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (t of transactions().slice(0, 5); track t.id) {
+                    <tr>
+                      <td class="text-muted">{{ t.createdAt | date:'mediumDate' }}</td>
+                      <td>
+                        <div class="customer-cell">
+                          <i class="fa-solid fa-circle-user customer-avatar-icon"></i>
+                          <span class="font-semibold">{{ t.customerNickname }}</span>
+                        </div>
+                      </td>
+                      <td><span class="plan-tag">{{ t.planName }}</span></td>
+                      <td class="font-semibold">${{ t.saleAmount.toFixed(2) }}</td>
+                      <td>
+                        <span class="commission-badge">+${{ t.commissionAmount.toFixed(2) }}</span>
+                      </td>
+                      <td>
+                        <span class="bonus-badge">+{{ t.bonusAlertsAwarded }} Alerts</span>
+                      </td>
+                      <td>
+                        <span class="status-pill" [class.status-paid]="t.status === 'Paid'" [class.status-approved]="t.status === 'Approved'" [class.status-pending]="t.status === 'Pending'">
+                          {{ t.status }}
+                        </span>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </div>
+      </div>
+    }
+
+    <!-- TAB 2: REFERRAL SALES -->
+    @if (activeTab() === 'sales') {
+      <div class="tab-panel">
+        <div class="section-card">
+          <div class="section-card-header">
+            <div>
+              <h3>All Referral Transactions</h3>
+              <p class="section-subtitle">Total {{ totalSalesCount() }} plan sales generated through your Agent code</p>
+            </div>
+            <div class="badge-total-sales">
+              <i class="fa-solid fa-coins text-amber"></i> Total Earned: ${{ totalEarnings().toFixed(2) }}
+            </div>
+          </div>
+
+          @if (transactions().length === 0 && !isLoading()) {
+            <div class="empty-state">
+              <div class="empty-state-icon"><i class="fa-solid fa-cart-shopping"></i></div>
+              <h4>No referral transactions recorded</h4>
+              <p>When customers upgrade or purchase a protection plan with your Agent ID, their transactions appear here.</p>
+            </div>
+          } @else {
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Transaction Date</th>
+                    <th>Customer</th>
+                    <th>Plan Purchased</th>
+                    <th>Sale Amount</th>
+                    <th>Commission Rate</th>
+                    <th>Earned Commission</th>
+                    <th>Bonus Alerts Awarded</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (t of transactions(); track t.id) {
+                    <tr>
+                      <td class="text-muted">{{ t.createdAt | date:'mediumDate' }}</td>
+                      <td>
+                        <div class="customer-cell">
+                          <i class="fa-solid fa-circle-user customer-avatar-icon"></i>
+                          <span class="font-semibold">{{ t.customerNickname }}</span>
+                        </div>
+                      </td>
+                      <td><span class="plan-tag">{{ t.planName }}</span></td>
+                      <td class="font-semibold">${{ t.saleAmount.toFixed(2) }}</td>
+                      <td class="text-muted">
+                        {{ t.commissionType === 'Percentage' ? t.commissionRate + '%' : '$' + t.commissionRate }}
+                      </td>
+                      <td>
+                        <span class="commission-badge">+${{ t.commissionAmount.toFixed(2) }}</span>
+                      </td>
+                      <td>
+                        <span class="bonus-badge">+{{ t.bonusAlertsAwarded }} Alerts</span>
+                      </td>
+                      <td>
+                        <span class="status-pill" [class.status-paid]="t.status === 'Paid'" [class.status-approved]="t.status === 'Approved'" [class.status-pending]="t.status === 'Pending'">
+                          {{ t.status }}
+                        </span>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </div>
+      </div>
+    }
+
+    <!-- TAB 3: COMMISSION & PAYOUTS -->
+    @if (activeTab() === 'payouts') {
+      <div class="tab-panel">
+        <!-- Payout Stat Cards -->
+        <div class="metrics-grid">
+          <div class="metric-card">
+            <div class="metric-icon-badge card-icon-emerald">
+              <i class="fa-solid fa-money-check-dollar"></i>
+            </div>
+            <div class="metric-info">
+              <span class="metric-label">APPROVED BALANCE</span>
+              <span class="metric-value">${{ approvedEarnings().toFixed(2) }}</span>
+              <span class="metric-subtext">Ready for disbursement</span>
+            </div>
+          </div>
+
+          <div class="metric-card">
+            <div class="metric-icon-badge card-icon-blue">
+              <i class="fa-solid fa-hand-holding-dollar"></i>
+            </div>
+            <div class="metric-info">
+              <span class="metric-label">TOTAL PAID OUT</span>
+              <span class="metric-value">${{ paidEarnings().toFixed(2) }}</span>
+              <span class="metric-subtext">Successfully settled</span>
+            </div>
+          </div>
+
+          <div class="metric-card">
+            <div class="metric-icon-badge card-icon-amber">
+              <i class="fa-solid fa-hourglass-half"></i>
+            </div>
+            <div class="metric-info">
+              <span class="metric-label">PENDING VERIFICATION</span>
+              <span class="metric-value">${{ pendingEarnings().toFixed(2) }}</span>
+              <span class="metric-subtext">Awaiting clearance</span>
+            </div>
+          </div>
+
+          <div class="metric-card">
+            <div class="metric-icon-badge card-icon-indigo">
+              <i class="fa-solid fa-calculator"></i>
+            </div>
+            <div class="metric-info">
+              <span class="metric-label">CURRENT MODEL</span>
+              <span class="metric-value">{{ commissionType() }}</span>
+              <span class="metric-subtext">
+                {{ commissionType() === 'Percentage' ? commissionValue() + '% per purchase' : '$' + commissionValue().toFixed(2) + ' flat per tag' }}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Payout Information & Policy Box -->
+        <div class="section-card">
+          <div class="section-card-header">
+            <div>
+              <h3>Payout Policy & Disbursement Schedule</h3>
+              <p class="section-subtitle">How partner commissions are calculated, approved, and disbursed</p>
+            </div>
+          </div>
+
+          <div class="info-callout">
+            <div class="info-callout-icon">
+              <i class="fa-solid fa-shield-halved"></i>
+            </div>
+            <div class="info-callout-body">
+              <h4>Direct Monthly Settlement</h4>
+              <p>
+                Partner commissions are reviewed and finalized on the 1st of each calendar month by the TraffTag Administrator team. 
+                Approved funds are disbursed directly to your designated bank transfer or digital payout method.
+              </p>
+              <ul class="payout-guidelines">
+                <li><i class="fa-solid fa-check text-success"></i> Customer purchases are verified instantly upon payment clearance.</li>
+                <li><i class="fa-solid fa-check text-success"></i> Customer receives +{{ customerBonusAlerts() }} extra bonus alerts credited to their decal immediately.</li>
+                <li><i class="fa-solid fa-check text-success"></i> No minimum payout threshold for active verified partners.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    }
+
+    <!-- TAB 4: AGENT PROFILE & TOOLS -->
+    @if (activeTab() === 'profile') {
+      <div class="tab-panel">
+        <div class="profile-grid">
+          <!-- Profile Details Card -->
+          <div class="section-card">
+            <div class="section-card-header">
+              <div>
+                <h3>Agent Credentials</h3>
+                <p class="section-subtitle">Your registered partner details</p>
+              </div>
+              <span class="badge-verified"><i class="fa-solid fa-circle-check"></i> Verified Partner</span>
+            </div>
+
+            <div class="credentials-list">
+              <div class="cred-item">
+                <span class="cred-label">Unique Agent ID:</span>
+                <span class="cred-val highlight-id">{{ agentCode() }}</span>
+              </div>
+              <div class="cred-item">
+                <span class="cred-label">Full Name / Nickname:</span>
+                <span class="cred-val">{{ nickname() }}</span>
+              </div>
+              <div class="cred-item">
+                <span class="cred-label">Registered Email:</span>
+                <span class="cred-val">{{ email() }}</span>
+              </div>
+              <div class="cred-item">
+                <span class="cred-label">Phone Number:</span>
+                <span class="cred-val">{{ phoneNumber() }}</span>
+              </div>
+              <div class="cred-item">
+                <span class="cred-label">Referral Incentive:</span>
+                <span class="cred-val text-amber">+{{ customerBonusAlerts() }} Bonus Alerts for every customer</span>
+              </div>
+              <div class="cred-item">
+                <span class="cred-label">Partner Commission:</span>
+                <span class="cred-val text-emerald">
+                  {{ commissionType() === 'Percentage' ? commissionValue() + '% of sale' : '$' + commissionValue().toFixed(2) + ' flat' }}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Marketing & Promotion Helper Card -->
+          <div class="section-card">
+            <div class="section-card-header">
+              <div>
+                <h3>Marketing & Referral Link</h3>
+                <p class="section-subtitle">Share this direct link with customers</p>
+              </div>
+            </div>
+
+            <div class="marketing-box">
+              <p class="marketing-desc">
+                When customers click your referral link, your Agent ID is automatically stored and applied at checkout:
+              </p>
+              <div class="referral-url-box">
+                <span class="referral-url">https://trafftag.com/pricing?agent={{ agentCode() }}</span>
+                <button class="btn-copy-url" (click)="copyReferralLink()">
+                  <i [class]="copySuccess() ? 'fa-solid fa-check' : 'fa-regular fa-copy'"></i>
+                  {{ copySuccess() ? 'Copied' : 'Copy Link' }}
+                </button>
+              </div>
+
+              <div class="pitch-tips">
+                <h5><i class="fa-solid fa-lightbulb text-amber"></i> Quick Tip For Customers</h5>
+                <p>
+                  "Scan anonymous QR alerts for vehicles, pets, and homes. Use my Agent ID <strong>{{ agentCode() }}</strong> at checkout to get <strong>{{ customerBonusAlerts() }} free bonus alert credits</strong>!"
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    }
+  </main>
+</div>

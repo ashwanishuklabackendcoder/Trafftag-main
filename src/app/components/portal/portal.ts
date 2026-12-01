@@ -584,6 +584,12 @@ export class Portal implements OnInit {
   showDeleteAccountModal = signal(false);
   isDeletingAccount = signal(false);
 
+  // Agent Referral in Checkout
+  referralAgentCode = signal('');
+  appliedAgent = signal<{ agentCode: string; nickname: string; bonusAlerts: number } | null>(null);
+  agentCodeError = signal('');
+  isValidatingAgent = signal(false);
+
   // Form Fields
   newMake = signal('');
   newModel = signal('');
@@ -1473,6 +1479,48 @@ export class Portal implements OnInit {
     this.pendingPlanId.set(null);
   }
 
+  validateAgentCode() {
+    const code = this.referralAgentCode().trim().toUpperCase();
+    if (!code) {
+      this.agentCodeError.set('Please enter an Agent ID');
+      return;
+    }
+    this.isValidatingAgent.set(true);
+    this.agentCodeError.set('');
+    this.http.get<any>(`${API_BASE_URL}/api/v1/agents/validate/${encodeURIComponent(code)}`).subscribe({
+      next: (res) => {
+        this.isValidatingAgent.set(false);
+        const isValid = res?.valid === true || res?.success === true;
+        const d = res?.data || res;
+        const matchedCode = d?.agentCode || res?.agentCode;
+        if (isValid && matchedCode) {
+          const matchedNickname = d?.nickname || d?.agentNickname || res?.nickname || res?.agentNickname || 'TraffTag Agent';
+          const matchedBonus = d?.bonusAlerts ?? res?.bonusAlerts ?? 5;
+          this.appliedAgent.set({
+            agentCode: matchedCode,
+            nickname: matchedNickname,
+            bonusAlerts: matchedBonus
+          });
+          this.agentCodeError.set('');
+        } else {
+          this.appliedAgent.set(null);
+          this.agentCodeError.set(res?.message || 'Invalid Agent ID');
+        }
+      },
+      error: (err) => {
+        this.isValidatingAgent.set(false);
+        this.appliedAgent.set(null);
+        this.agentCodeError.set(err?.error?.message || 'Invalid or inactive Agent ID.');
+      }
+    });
+  }
+
+  clearAgentCode() {
+    this.referralAgentCode.set('');
+    this.appliedAgent.set(null);
+    this.agentCodeError.set('');
+  }
+
   proceedWithUpgrade() {
     if (!this.planDisclaimerAccepted() || !this.legalConsentsAccepted()) {
       this.modalService.showError('Required', 'You must agree to the Service Disclaimers to proceed.');
@@ -1485,6 +1533,7 @@ export class Portal implements OnInit {
     const payload = {
       checkoutType: 'Membership',
       planId: planId,
+      agentCode: this.appliedAgent()?.agentCode || (this.referralAgentCode().trim() ? this.referralAgentCode().trim() : null),
       serviceDisclaimersAccepted: this.planDisclaimerAccepted(),
       legalConsentsAccepted: this.legalConsentsAccepted(),
       successUrl: `${window.location.origin}/portal/dashboard?payment=success&session_id={CHECKOUT_SESSION_ID}`,

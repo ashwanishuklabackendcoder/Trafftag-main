@@ -1,6 +1,7 @@
 import { Component, signal, inject, ViewChild, ElementRef } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
+import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { API_BASE_URL } from '../../config/api.config';
 
@@ -9,7 +10,8 @@ import { FooterComponent } from '../footer/footer';
 
 @Component({
   selector: 'app-register',
-  imports: [FormsModule, RouterLink, NavbarComponent, FooterComponent],
+  standalone: true,
+  imports: [CommonModule, FormsModule, RouterLink, NavbarComponent, FooterComponent],
   templateUrl: './register.html',
   styleUrl: './register.css',
 })
@@ -17,6 +19,7 @@ export class Register {
   private router = inject(Router);
   private http = inject(HttpClient);
 
+  role = signal<'Customer' | 'Agent'>('Customer');
   email = signal('');
   password = signal('');
   confirmPassword = signal('');
@@ -37,6 +40,7 @@ export class Register {
 
   isSubmitting = signal(false);
   errorMessage = signal('');
+
   openDisclaimers() {
     this.showDisclaimersModal.set(true);
     this.hasReadDisclaimers.set(true);
@@ -105,7 +109,8 @@ export class Register {
       termsAccepted: this.agreeTerms(),
       privacyAccepted: this.privacyAccepted(),
       smsConsent: this.transactionalConsent(),
-      marketingConsent: this.marketingConsent()
+      marketingConsent: this.marketingConsent(),
+      role: this.role()
     };
 
     this.http.post<any>(`${API_BASE_URL}/api/v1/auth/register`, body)
@@ -131,4 +136,3 @@ export class Register {
       });
   }
 }
-

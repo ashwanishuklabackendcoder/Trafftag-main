@@ -2,7 +2,7 @@ import { Component, OnInit, signal, inject, computed } from '@angular/core';
 import { RouterLink, ActivatedRoute, Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
-import { DatePipe } from '@angular/common';
+import { CommonModule, DatePipe } from '@angular/common';
 import { API_BASE_URL } from '../../config/api.config';
 import { QrDecalService } from '../../services/qr-decal.service';
 
@@ -34,7 +34,7 @@ interface AdminTag {
 @Component({
   selector: 'app-admin',
   standalone: true,
-  imports: [RouterLink, FormsModule, DatePipe],
+  imports: [CommonModule, RouterLink, FormsModule, DatePipe],
   templateUrl: './admin.html',
   styleUrls: ['./admin.css']
 })
@@ -44,11 +44,28 @@ export class Admin implements OnInit {
   private http = inject(HttpClient);
   private qrDecalService = inject(QrDecalService);
 
-  activeTab = signal<'dashboard' | 'users' | 'memberships' | 'tags' | 'enquiries' | 'gateways' | 'profile' | 'menus'>('dashboard');
+  activeTab = signal<'dashboard' | 'users' | 'memberships' | 'tags' | 'enquiries' | 'gateways' | 'profile' | 'menus' | 'agents'>('dashboard');
   isMobileSidebarOpen = signal(false);
 
   // Menus Management
   adminMenus = signal<any[]>([]);
+
+  // Agent & Commission Management
+  agentSettings = signal({
+    commissionType: 'Percentage',
+    commissionValue: 15,
+    customerBonusAlerts: 5
+  });
+  isSavingAgentSettings = signal(false);
+  agentSettingsSuccessMsg = signal('');
+  agentSettingsErrorMsg = signal('');
+
+  adminAgents = signal<any[]>([]);
+  isLoadingAgents = signal(false);
+
+  adminCommissions = signal<any[]>([]);
+  isLoadingCommissions = signal(false);
+  markingCommissionId = signal<number | null>(null);
 
   // Resend OTP variables
   otpResendLoading = signal(false);
@@ -156,7 +173,7 @@ export class Admin implements OnInit {
   ngOnInit() {
     this.route.paramMap.subscribe(params => {
       const sub = params.get('subpage');
-      if (sub && ['dashboard', 'users', 'memberships', 'tags', 'enquiries', 'gateways', 'profile', 'menus'].includes(sub)) {
+      if (sub && ['dashboard', 'users', 'memberships', 'tags', 'enquiries', 'gateways', 'profile', 'menus', 'agents'].includes(sub)) {
         this.activeTab.set(sub as any);
       } else {
         this.router.navigate(['/admin', 'dashboard'], { replaceUrl: true });
@@ -166,6 +183,7 @@ export class Admin implements OnInit {
     this.loadStats();
     this.loadPlans();
     this.loadMenus();
+    this.loadAgentSettings();
   }
 
   loadMenus() {
@@ -246,7 +264,12 @@ export class Admin implements OnInit {
     });
   }
 
-  selectTab(tab: 'dashboard' | 'users' | 'memberships' | 'tags' | 'enquiries' | 'gateways' | 'profile' | 'menus') {
+  selectTab(tab: 'dashboard' | 'users' | 'memberships' | 'tags' | 'enquiries' | 'gateways' | 'profile' | 'menus' | 'agents') {
+    if (tab === 'agents') {
+      this.loadAgentSettings();
+      this.loadAgents();
+      this.loadCommissions();
+    }
     this.activeTab.set(tab);
     this.isMobileSidebarOpen.set(false);
     this.router.navigate(['/admin', tab]);
@@ -740,8 +763,84 @@ export class Admin implements OnInit {
       }
     });
   }
+
+  loadAgentSettings() {
+    this.http.get<any>(`${API_BASE_URL}/api/admin/agent-settings`).subscribe({
+      next: (res) => {
+        if (res?.success && res?.data) {
+          this.agentSettings.set({
+            commissionType: res.data.commissionType || 'Percentage',
+            commissionValue: res.data.commissionValue || 15,
+            customerBonusAlerts: res.data.customerBonusAlerts || 5
+          });
+        }
+      },
+      error: (err) => console.error('Failed to load agent settings', err)
+    });
+  }
+
+  saveAgentSettings() {
+    this.isSavingAgentSettings.set(true);
+    this.agentSettingsSuccessMsg.set('');
+    this.agentSettingsErrorMsg.set('');
+    this.http.put<any>(`${API_BASE_URL}/api/admin/agent-settings`, this.agentSettings()).subscribe({
+      next: (res) => {
+        this.isSavingAgentSettings.set(false);
+        this.agentSettingsSuccessMsg.set('Agent referral & commission settings saved successfully!');
+        setTimeout(() => this.agentSettingsSuccessMsg.set(''), 4000);
+      },
+      error: (err) => {
+        this.isSavingAgentSettings.set(false);
+        this.agentSettingsErrorMsg.set(err?.error?.message || 'Failed to save agent settings.');
+      }
+    });
+  }
+
+  loadAgents() {
+    this.isLoadingAgents.set(true);
+    this.http.get<any>(`${API_BASE_URL}/api/admin/agents`).subscribe({
+      next: (res) => {
+        this.isLoadingAgents.set(false);
+        if (res?.success && res?.data) {
+          this.adminAgents.set(res.data);
+        }
+      },
+      error: (err) => {
+        this.isLoadingAgents.set(false);
+        console.error('Failed to load agents', err);
+      }
+    });
+  }
+
+  loadCommissions() {
+    this.isLoadingCommissions.set(true);
+    this.http.get<any>(`${API_BASE_URL}/api/admin/commissions`).subscribe({
+      next: (res) => {
+        this.isLoadingCommissions.set(false);
+        if (res?.success && res?.data) {
+          this.adminCommissions.set(res.data);
+        }
+      },
+      error: (err) => {
+        this.isLoadingCommissions.set(false);
+        console.error('Failed to load commissions', err);
+      }
+    });
+  }
+
+  markCommissionPaid(commissionId: number) {
+    if (!confirm('Are you sure you want to mark this commission as Paid?')) return;
+    this.markingCommissionId.set(commissionId);
+    this.http.post<any>(`${API_BASE_URL}/api/admin/commissions/${commissionId}/mark-paid`, {}).subscribe({
+      next: () => {
+        this.markingCommissionId.set(null);
+        this.loadCommissions();
+        this.loadAgents();
+      },
+      error: (err) => {
+        this.markingCommissionId.set(null);
+        alert(err?.error?.message || 'Failed to mark commission as paid');
+      }
+    });
+  }
 }
-
-
-
-

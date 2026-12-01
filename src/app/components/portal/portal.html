@@ -838,6 +838,62 @@
             <li style="margin-bottom: 10px;">I understand that I remain responsible for following all applicable laws, parking signs, rules, regulations, and restrictions. TRAFFTAG is not an emergency service and should not be relied upon in an emergency. In an emergency, call 911 or the appropriate emergency authority.</li>
             <li style="margin-bottom: 10px;">By checking this box, I acknowledge and agree to these terms and the applicable limitations of liability, to the fullest extent permitted by law.</li>
           </ul>
+
+          <!-- Agent Referral Code Section -->
+          <div class="agent-referral-checkout-box" style="margin-bottom: 20px; padding: 14px 16px; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+              <span style="font-weight: 600; font-size: 0.88rem; color: #166534; display: flex; align-items: center; gap: 6px;">
+                <i class="fa-solid fa-id-badge"></i> Have a TraffTag Agent ID? (Optional)
+              </span>
+              @if (appliedAgent()) {
+                <span style="font-size: 0.75rem; background: #22c55e; color: #fff; padding: 2px 8px; border-radius: 12px; font-weight: 600;">
+                  +{{ appliedAgent()?.bonusAlerts }} Extra Alerts Applied!
+                </span>
+              }
+            </div>
+            
+            @if (!appliedAgent()) {
+              <div style="display: flex; gap: 8px;">
+                <input 
+                  type="text" 
+                  placeholder="e.g. AGT-ABC123" 
+                  [ngModel]="referralAgentCode()" 
+                  (ngModelChange)="referralAgentCode.set($event.toUpperCase())"
+                  style="flex: 1; padding: 8px 12px; font-size: 0.88rem; text-transform: uppercase; border: 1px solid #cbd5e1; border-radius: 6px; font-weight: 600; letter-spacing: 0.5px;"
+                />
+                <button 
+                  type="button" 
+                  (click)="validateAgentCode()" 
+                  [disabled]="isValidatingAgent() || !referralAgentCode().trim()"
+                  style="background: #16a34a; color: white; border: none; padding: 8px 16px; border-radius: 6px; font-weight: 600; font-size: 0.85rem; cursor: pointer; display: flex; align-items: center; gap: 6px;">
+                  @if (isValidatingAgent()) {
+                    <i class="fa-solid fa-spinner fa-spin"></i> Checking
+                  } @else {
+                    <i class="fa-solid fa-check"></i> Apply
+                  }
+                </button>
+              </div>
+              @if (agentCodeError()) {
+                <div style="color: #dc2626; font-size: 0.8rem; margin-top: 6px; font-weight: 500;">
+                  <i class="fa-solid fa-circle-exclamation"></i> {{ agentCodeError() }}
+                </div>
+              }
+            } @else {
+              <div style="display: flex; justify-content: space-between; align-items: center; background: #fff; padding: 8px 12px; border-radius: 6px; border: 1px solid #86efac;">
+                <div>
+                  <div style="font-weight: 700; color: #166534; font-size: 0.88rem;">
+                    <i class="fa-solid fa-circle-check" style="color: #16a34a;"></i> Agent {{ appliedAgent()?.agentCode }}
+                  </div>
+                  <div style="font-size: 0.75rem; color: #4b5563;">
+                    Referred by {{ appliedAgent()?.nickname }} &bull; You get <strong>{{ appliedAgent()?.bonusAlerts }} bonus alerts</strong> added to this plan!
+                  </div>
+                </div>
+                <button type="button" (click)="clearAgentCode()" style="background: none; border: none; color: #6b7280; cursor: pointer; font-size: 0.8rem; text-decoration: underline;">
+                  Change
+                </button>
+              </div>
+            }
+          </div>
           
           <label class="checkbox-container" style="display: flex; align-items: center; gap: 10px; margin-bottom: 20px; cursor: pointer; padding: 15px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px;">
             <input 
@@ -1001,6 +1057,9 @@
           <div>
             <h2>Upgrade Subscription Plan</h2>
             <p class="modal-subtitle">Select a vehicle protection tier tailored to your fleet needs</p>
+            <span style="display: inline-flex; align-items: center; gap: 6px; background: #ecfdf5; color: #047857; font-size: 0.75rem; font-weight: 600; padding: 4px 10px; border-radius: 9999px; border: 1px solid #a7f3d0; margin-top: 4px;">
+              <i class="fa-solid fa-gift"></i> Agent Perks Available: Enter your Agent ID at checkout to unlock bonus alerts!
+            </span>
           </div>
           <button class="modal-close" (click)="closeUpgrade()"><i class="fa-solid fa-xmark"></i></button>
         </div>

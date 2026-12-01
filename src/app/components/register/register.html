@@ -8,14 +8,51 @@
   <main class="auth-card-wrapper">
     <div class="glass-card auth-card animate-fade-in-up">
       <div class="form-header animate-fade-in-up delay-100">
-        <h2>Create TRAFFTAG Account</h2>
-        <p class="form-description">Get started with a free account and protect your vehicle.</p>
+        <h2>{{ role() === 'Agent' ? 'Register as TRAFFTAG Agent' : 'Create TRAFFTAG Account' }}</h2>
+        <p class="form-description">
+          {{ role() === 'Agent' 
+            ? 'Become an authorized partner, share your Agent ID, and earn commissions on smart tag plans.' 
+            : 'Get started with a free account and protect your vehicle.' }}
+        </p>
+      </div>
+
+      <!-- Account Type Selection (Customer vs Agent) -->
+      <div class="role-selector-container animate-fade-in-up delay-150">
+        <label class="form-label" style="text-align: center; margin-bottom: 8px;">Select Account Type</label>
+        <div class="role-toggle-group">
+          <button 
+            type="button" 
+            class="role-toggle-btn" 
+            [class.active]="role() === 'Customer'"
+            (click)="role.set('Customer')">
+            <i class="fa-solid fa-user"></i>
+            <span>Customer</span>
+          </button>
+          <button 
+            type="button" 
+            class="role-toggle-btn" 
+            [class.active]="role() === 'Agent'"
+            (click)="role.set('Agent')">
+            <i class="fa-solid fa-briefcase"></i>
+            <span>TraffTag Agent</span>
+          </button>
+        </div>
+
+        @if (role() === 'Agent') {
+          <div class="agent-role-perk-box animate-fade-in-up">
+            <i class="fa-solid fa-award perk-icon"></i>
+            <div class="perk-text">
+              <strong>Agent Partner Registration</strong>
+              <p>You will be assigned a unique Agent ID upon sign-up. Share it with customers to grant them bonus alerts and earn commission on every plan sale!</p>
+            </div>
+          </div>
+        }
       </div>
 
       <form (ngSubmit)="submitRegister()" #registerForm="ngForm" class="auth-form">
-                <!-- Nickname Field -->
+        <!-- Nickname Field -->
         <div class="form-group animate-fade-in-up delay-200">
-          <label class="form-label">Nickname <span class="required">*</span></label>
+          <label class="form-label">{{ role() === 'Agent' ? 'Agent Name / Nickname' : 'Nickname' }} <span class="required">*</span></label>
           <div class="input-wrapper-inner">
             <span class="input-icon-left"><i class="fa-solid fa-user"></i></span>
             <input 
@@ -24,11 +61,12 @@
               [ngModel]="nickname()" 
               (ngModelChange)="nickname.set($event)"
               class="form-input form-input-with-icon" 
-              placeholder="Nickname" 
+              [placeholder]="role() === 'Agent' ? 'Agent Nickname' : 'Nickname'" 
               required
             />
           </div>
         </div>
+
         <!-- Mobile Number Field -->
         <div class="form-group animate-fade-in-up delay-200">
           <label class="form-label">Mobile Number <span class="required">*</span></label>
@@ -65,9 +103,7 @@
           </div>
         </div>
 
-
-
-        <!-- 9. Password Input -->
+        <!-- Password Input -->
         <div class="form-group animate-fade-in-up delay-250">
           <label class="form-label">Password <span class="required">*</span></label>
           <div class="input-wrapper-inner">
@@ -117,7 +153,7 @@
           </div>
         </div>
 
-        <!-- 12. A2P 10DLC Compliant Messaging & Legal Consents -->
+        <!-- A2P 10DLC Compliant Messaging & Legal Consents -->
         <div class="form-checkbox-group animate-fade-in-up delay-350" style="display: flex; flex-direction: column; gap: 12px;">
           
           <!-- Marketing Messages Checkbox (Unchecked by default) -->
@@ -233,7 +269,7 @@
           @if (isSubmitting()) {
             <span class="spinner"></span> Creating Account...
           } @else {
-            Yes, Sign Me Up!
+            {{ role() === 'Agent' ? 'Register as Agent' : 'Yes, Sign Me Up!' }}
           }
         </button>
 
@@ -252,25 +288,22 @@
     </div>
   </main>
 
-    @if (showDisclaimersModal()) {
-      <div class="modal-overlay" (click)="closeDisclaimers()">
-        <div class="modal-content" (click)="$event.stopPropagation()">
-          <button type="button" class="modal-close" (click)="closeDisclaimers()"><i class="fa-solid fa-xmark"></i></button>
-          <h2 class="modal-title">Service Disclaimers & Limitations</h2>
-          <ul class="disclaimer-list">
-            <li>I have read and agree to the TRAFFTAG Terms of Service and Privacy Policy, including the Alert Service Disclaimer and Limitation of Liability.</li>
-            <li>I understand that TRAFFTAG is an alert and notification service only. TRAFFTAG does not guarantee that QR scans, email alerts, SMS alerts, or other notifications will always be sent, delivered, received, or received on time.</li>
-            <li>I understand that TRAFFTAG does not guarantee the prevention of parking tickets, citations, fines, towing, booting, emergencies, theft, damage, injury, property loss, or other losses.</li>
-            <li>I understand that I remain responsible for following all applicable laws, parking signs, rules, regulations, and restrictions. TRAFFTAG is not an emergency service and should not be relied upon in an emergency. In an emergency, call 911 or the appropriate emergency authority.</li>
-            <li>By checking this box, I acknowledge and agree to these terms and the applicable limitations of liability, to the fullest extent permitted by law.</li>
-          </ul>
-          <button type="button" class="btn btn-primary btn-full" (click)="closeDisclaimers()">I Understand</button>
-        </div>
+  @if (showDisclaimersModal()) {
+    <div class="modal-overlay" (click)="closeDisclaimers()">
+      <div class="modal-content" (click)="$event.stopPropagation()">
+        <button type="button" class="modal-close" (click)="closeDisclaimers()"><i class="fa-solid fa-xmark"></i></button>
+        <h2 class="modal-title">Service Disclaimers & Limitations</h2>
+        <ul class="disclaimer-list">
+          <li>I have read and agree to the TRAFFTAG Terms of Service and Privacy Policy, including the Alert Service Disclaimer and Limitation of Liability.</li>
+          <li>I understand that TRAFFTAG is an alert and notification service only. TRAFFTAG does not guarantee that QR scans, email alerts, SMS alerts, or other notifications will always be sent, delivered, received, or received on time.</li>
+          <li>I understand that TRAFFTAG does not guarantee the prevention of parking tickets, citations, fines, towing, booting, emergencies, theft, damage, injury, property loss, or other losses.</li>
+          <li>I understand that I remain responsible for following all applicable laws, parking signs, rules, regulations, and restrictions. TRAFFTAG is not an emergency service and should not be relied upon in an emergency. In an emergency, call 911 or the appropriate emergency authority.</li>
+          <li>By checking this box, I acknowledge and agree to these terms and the applicable limitations of liability, to the fullest extent permitted by law.</li>
+        </ul>
+        <button type="button" class="btn btn-primary btn-full" (click)="closeDisclaimers()">I Understand</button>
       </div>
-    }
+    </div>
+  }
 </div>
 
 <app-footer></app-footer>
-
-
-

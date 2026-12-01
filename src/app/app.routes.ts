@@ -41,6 +41,23 @@ const adminGuard = (): boolean | UrlTree => {
   return router.parseUrl('/login');
 };
 
+const agentGuard = (): boolean | UrlTree => {
+  const router = inject(Router);
+  const token = localStorage.getItem('accessToken');
+  if (token && !isTokenExpired(token)) {
+    try {
+      const payload = JSON.parse(atob(token.split('.')[1]));
+      const role = payload['http://schemas.microsoft.com/ws/2008/06/identity/claims/role'] || payload.role;
+      const roles = Array.isArray(role) ? role : [role];
+      if (roles.includes('Agent') || roles.includes('Admin') || roles.includes('Administrator')) {
+        return true;
+      }
+    } catch (e) {}
+  }
+  localStorage.removeItem('accessToken');
+  return router.parseUrl('/login');
+};
+
 export const routes: Routes = [
   { path: '', component: Home, title: 'TRAFFTAG – Anonymous QR Alerts for Vehicles, Pets, Homes & More' },
   { path: 'how-it-works', loadComponent: () => import('./components/how-it-works/how-it-works').then(c => c.HowItWorks), title: 'How TRAFFTAG Works | Anonymous QR Alerts in 4 Steps' },
@@ -63,11 +80,11 @@ export const routes: Routes = [
   { path: 'verify-otp', loadComponent: () => import('./components/verify-otp/verify-otp').then(c => c.VerifyOtp), title: 'Verify OTP Code | TRAFFTAG Security' },
   { path: 'portal', redirectTo: 'portal/dashboard', pathMatch: 'full' },
   { path: 'portal/:subpage', loadComponent: () => import('./components/portal/portal').then(c => c.Portal), title: 'Customer Dashboard | TRAFFTAG Portal', canActivate: [authGuard] },
+  { path: 'agent', redirectTo: 'agent/dashboard', pathMatch: 'full' },
+  { path: 'agent/:subpage', loadComponent: () => import('./components/agent/agent').then(c => c.Agent), title: 'Agent Dashboard | TRAFFTAG Partner Portal', canActivate: [agentGuard] },
   { path: 'admin', redirectTo: 'admin/dashboard', pathMatch: 'full' },
   { path: 'admin/:subpage', loadComponent: () => import('./components/admin/admin').then(c => c.Admin), title: 'Administrator Control Panel | TRAFFTAG Console', canActivate: [adminGuard] },
   { path: 'scan', loadComponent: () => import('./components/scan/scan').then(c => c.Scan), title: 'Decal Scanning Gateway | TRAFFTAG Alert' },
   { path: 'scan/:tagId', loadComponent: () => import('./components/scan/scan').then(c => c.Scan), title: 'Scan Decal Tag | TRAFFTAG Anonymous Notification' },
   { path: '**', redirectTo: '' }
 ];
-
-

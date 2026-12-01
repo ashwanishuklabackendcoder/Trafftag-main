@@ -56,6 +56,9 @@
       <button class="nav-item" [class.active]="activeTab() === 'menus'" (click)="selectTab('menus')">
         <span class="nav-label-group"><i class="fa-solid fa-list nav-icon"></i> Portal Menus</span>
       </button>
+      <button class="nav-item" [class.active]="activeTab() === 'agents'" (click)="selectTab('agents')">
+        <span class="nav-label-group"><i class="fa-solid fa-handshake nav-icon"></i> Agents & Commissions</span>
+      </button>
       <button class="nav-item" [class.active]="activeTab() === 'profile'" (click)="selectTab('profile')">
         <span class="nav-label-group"><i class="fa-solid fa-user-gear nav-icon"></i> My Profile</span>
       </button>
@@ -86,6 +89,8 @@
           <h1 style="font-size: 1.5rem; margin: 0; color: #0f172a; font-weight: 800;">Gateway Services Health</h1>
         } @else if (activeTab() === 'menus') {
           <h1 style="font-size: 1.5rem; margin: 0; color: #0f172a; font-weight: 800;">Portal Menu Management</h1>
+        } @else if (activeTab() === 'agents') {
+          <h1 style="font-size: 1.5rem; margin: 0; color: #0f172a; font-weight: 800;">Agents & Referral Program</h1>
         } @else if (activeTab() === 'profile') {
           <h1 style="font-size: 1.5rem; margin: 0; color: #0f172a; font-weight: 800;">My Profile Settings</h1>
         }
@@ -658,7 +663,280 @@
         </div>
       </div>
     }
-  </main>
+    <!-- Agents & Referral Commissions Management Tab -->
+    @if (activeTab() === 'agents') {
+      <div class="tab-content-wrapper">
+        <!-- Settings Banner & Commission Configuration Card -->
+        <div class="card" style="margin-bottom: 24px; padding: 24px; background: #ffffff; border-radius: 12px; border: 1px solid #e2e8f0; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
+          <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px; flex-wrap: wrap; gap: 12px;">
+            <div>
+              <h2 style="font-size: 1.25rem; font-weight: 700; color: #0f172a; margin: 0 0 6px 0; display: flex; align-items: center; gap: 8px;">
+                <i class="fa-solid fa-sliders" style="color: #6366f1;"></i> Commission & Referral Program Configuration
+              </h2>
+              <p style="margin: 0; font-size: 0.88rem; color: #64748b;">
+                Admin controls for commission payout type (Percentage vs Flat fee) and extra bonus alerts awarded to customers purchasing through an Agent ID.
+              </p>
+            </div>
+            @if (agentSettingsSuccessMsg()) {
+              <div style="background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; font-size: 0.85rem; font-weight: 600; padding: 8px 16px; border-radius: 8px; display: flex; align-items: center; gap: 6px;">
+                <i class="fa-solid fa-circle-check"></i> {{ agentSettingsSuccessMsg() }}
+              </div>
+            }
+            @if (agentSettingsErrorMsg()) {
+              <div style="background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; font-size: 0.85rem; font-weight: 600; padding: 8px 16px; border-radius: 8px; display: flex; align-items: center; gap: 6px;">
+                <i class="fa-solid fa-circle-exclamation"></i> {{ agentSettingsErrorMsg() }}
+              </div>
+            }
+          </div>
+
+          <form (submit)="$event.preventDefault(); saveAgentSettings()" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; align-items: end;">
+            <div class="form-group" style="margin-bottom: 0;">
+              <label style="display: block; font-size: 0.82rem; font-weight: 600; color: #475569; margin-bottom: 6px;">
+                Commission Type
+              </label>
+              <select 
+                [ngModel]="agentSettings().commissionType" 
+                (ngModelChange)="agentSettings.set({ commissionType: $event, commissionValue: agentSettings().commissionValue, customerBonusAlerts: agentSettings().customerBonusAlerts })"
+                name="commissionType"
+                style="width: 100%; padding: 10px 14px; border: 1px solid #cbd5e1; border-radius: 8px; font-weight: 600; font-size: 0.9rem; background: #fff;">
+                <option value="Percentage">Percentage of Sale (%)</option>
+                <option value="Flat">Flat Fee per Sale ($)</option>
+              </select>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 0;">
+              <label style="display: block; font-size: 0.82rem; font-weight: 600; color: #475569; margin-bottom: 6px;">
+                Commission Value
+              </label>
+              <input 
+                type="number" 
+                step="0.01" 
+                min="0"
+                [ngModel]="agentSettings().commissionValue" 
+                (ngModelChange)="agentSettings.set({ commissionType: agentSettings().commissionType, commissionValue: $event, customerBonusAlerts: agentSettings().customerBonusAlerts })"
+                name="commissionValue"
+                placeholder="e.g. 15"
+                style="width: 100%; padding: 10px 14px; border: 1px solid #cbd5e1; border-radius: 8px; font-weight: 600; font-size: 0.9rem;"
+              />
+            </div>
+
+            <div class="form-group" style="margin-bottom: 0;">
+              <label style="display: block; font-size: 0.82rem; font-weight: 600; color: #475569; margin-bottom: 6px;">
+                Customer Bonus Alerts
+              </label>
+              <input 
+                type="number" 
+                min="0"
+                [ngModel]="agentSettings().customerBonusAlerts" 
+                (ngModelChange)="agentSettings.set({ commissionType: agentSettings().commissionType, commissionValue: agentSettings().commissionValue, customerBonusAlerts: $event })"
+                name="customerBonusAlerts"
+                placeholder="e.g. 5"
+                style="width: 100%; padding: 10px 14px; border: 1px solid #cbd5e1; border-radius: 8px; font-weight: 600; font-size: 0.9rem;"
+              />
+            </div>
+
+            <div>
+              <button 
+                type="submit" 
+                [disabled]="isSavingAgentSettings()"
+                class="btn btn-primary"
+                style="padding: 11px 24px; border-radius: 8px; font-weight: 600; width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px;">
+                @if (isSavingAgentSettings()) {
+                  <i class="fa-solid fa-spinner fa-spin"></i> Saving...
+                } @else {
+                  <i class="fa-solid fa-floppy-disk"></i> Save Commission Rules
+                }
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Metric KPI Cards -->
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px;">
+          <div class="card" style="padding: 18px 20px; background: white; border-radius: 12px; border: 1px solid #e2e8f0; border-left: 4px solid #6366f1;">
+            <div style="font-size: 0.8rem; font-weight: 700; color: #64748b; text-transform: uppercase;">Active Agents</div>
+            <div style="font-size: 1.75rem; font-weight: 800; color: #0f172a; margin-top: 4px;">{{ adminAgents().length }}</div>
+          </div>
+          <div class="card" style="padding: 18px 20px; background: white; border-radius: 12px; border: 1px solid #e2e8f0; border-left: 4px solid #0ea5e9;">
+            <div style="font-size: 0.8rem; font-weight: 700; color: #64748b; text-transform: uppercase;">Total Referral Sales</div>
+            <div style="font-size: 1.75rem; font-weight: 800; color: #0f172a; margin-top: 4px;">{{ adminCommissions().length }}</div>
+          </div>
+          <div class="card" style="padding: 18px 20px; background: white; border-radius: 12px; border: 1px solid #e2e8f0; border-left: 4px solid #f59e0b;">
+            <div style="font-size: 0.8rem; font-weight: 700; color: #64748b; text-transform: uppercase;">Current Commission Rate</div>
+            <div style="font-size: 1.75rem; font-weight: 800; color: #0f172a; margin-top: 4px;">
+              @if (agentSettings().commissionType === 'Percentage') {
+                {{ agentSettings().commissionValue }}%
+              } @else {
+                ${{ agentSettings().commissionValue }} Flat
+              }
+            </div>
+          </div>
+          <div class="card" style="padding: 18px 20px; background: white; border-radius: 12px; border: 1px solid #e2e8f0; border-left: 4px solid #10b981;">
+            <div style="font-size: 0.8rem; font-weight: 700; color: #64748b; text-transform: uppercase;">Customer Bonus</div>
+            <div style="font-size: 1.75rem; font-weight: 800; color: #0f172a; margin-top: 4px;">+{{ agentSettings().customerBonusAlerts }} Alerts</div>
+          </div>
+        </div>
+
+        <!-- Section 1: Registered Agents List -->
+        <div class="card" style="margin-bottom: 24px; padding: 20px; background: #fff; border-radius: 12px; border: 1px solid #e2e8f0;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+            <h3 style="font-size: 1.1rem; font-weight: 700; color: #0f172a; margin: 0; display: flex; align-items: center; gap: 8px;">
+              <i class="fa-solid fa-users-gear" style="color: #6366f1;"></i> Certified TraffTag Agents ({{ adminAgents().length }})
+            </h3>
+            <button (click)="loadAgents()" style="background: none; border: 1px solid #cbd5e1; border-radius: 6px; padding: 6px 12px; cursor: pointer; font-size: 0.8rem; color: #475569;">
+              <i class="fa-solid fa-rotate-right" [class.fa-spin]="isLoadingAgents()"></i> Refresh
+            </button>
+          </div>
+
+          @if (adminAgents().length === 0 && !isLoadingAgents()) {
+            <div style="text-align: center; padding: 40px 20px; color: #94a3b8;">
+              <i class="fa-solid fa-user-slash" style="font-size: 2.5rem; margin-bottom: 12px; display: block;"></i>
+              <p style="margin: 0; font-size: 0.95rem; font-weight: 500;">No registered agents found yet.</p>
+            </div>
+          } @else {
+            <div class="table-container">
+              <table class="admin-table">
+                <thead>
+                  <tr>
+                    <th>Agent Name</th>
+                    <th>Unique Agent ID</th>
+                    <th>Email & Phone</th>
+                    <th>Referral Sales</th>
+                    <th>Total Earnings</th>
+                    <th>Pending / Approved</th>
+                    <th>Paid</th>
+                    <th>Joined</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (agent of adminAgents(); track agent.userId) {
+                    <tr>
+                      <td style="font-weight: 600; color: #0f172a;">
+                        <i class="fa-solid fa-circle-user" style="color: #6366f1; margin-right: 6px;"></i>
+                        {{ agent.firstName }} {{ agent.lastName }}
+                      </td>
+                      <td>
+                        <span style="font-family: monospace; font-size: 0.88rem; font-weight: 700; color: #1e293b; background: #e0e7ff; padding: 3px 8px; border-radius: 4px; border: 1px solid #c7d2fe;">
+                          {{ agent.agentCode || 'N/A' }}
+                        </span>
+                      </td>
+                      <td style="color: #64748b;">
+                        <div>{{ agent.email }}</div>
+                        <div style="font-size: 0.75rem; color: #94a3b8;">{{ agent.phoneNumber || '—' }}</div>
+                      </td>
+                      <td style="font-weight: 700; color: #0ea5e9;">{{ agent.totalSalesCount }}</td>
+                      <td style="font-weight: 700; color: #059669;">${{ agent.totalEarnings }}</td>
+                      <td style="font-weight: 600; color: #d97706;">${{ agent.pendingEarnings }}</td>
+                      <td style="font-weight: 600; color: #2563eb;">${{ agent.paidEarnings }}</td>
+                      <td style="color: #64748b;">{{ agent.createdAt | date:'mediumDate' }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </div>
+
+        <!-- Section 2: Referral Sales & Commissions Payout History -->
+        <div class="card" style="padding: 20px; background: #fff; border-radius: 12px; border: 1px solid #e2e8f0;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+            <h3 style="font-size: 1.1rem; font-weight: 700; color: #0f172a; margin: 0; display: flex; align-items: center; gap: 8px;">
+              <i class="fa-solid fa-receipt" style="color: #059669;"></i> Referral Sales & Payout Records ({{ adminCommissions().length }})
+            </h3>
+            <button (click)="loadCommissions()" style="background: none; border: 1px solid #cbd5e1; border-radius: 6px; padding: 6px 12px; cursor: pointer; font-size: 0.8rem; color: #475569;">
+              <i class="fa-solid fa-rotate-right" [class.fa-spin]="isLoadingCommissions()"></i> Refresh
+            </button>
+          </div>
+
+          @if (adminCommissions().length === 0 && !isLoadingCommissions()) {
+            <div style="text-align: center; padding: 40px 20px; color: #94a3b8;">
+              <i class="fa-solid fa-cart-shopping" style="font-size: 2.5rem; margin-bottom: 12px; display: block;"></i>
+              <p style="margin: 0; font-size: 0.95rem; font-weight: 500;">No referral purchase transactions recorded yet.</p>
+            </div>
+          } @else {
+            <div class="table-container">
+              <table class="admin-table">
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Agent</th>
+                    <th>Customer</th>
+                    <th>Plan</th>
+                    <th>Sale Amount</th>
+                    <th>Commission</th>
+                    <th>Customer Bonus</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (comm of adminCommissions(); track comm.id) {
+                    <tr>
+                      <td style="color: #64748b;">{{ comm.createdAt | date:'mediumDate' }}</td>
+                      <td>
+                        <div style="font-weight: 600; color: #0f172a;">{{ comm.agentName }}</div>
+                        <span style="font-family: monospace; font-size: 0.75rem; background: #e0e7ff; color: #3730a3; padding: 2px 6px; border-radius: 4px; font-weight: 700;">
+                          {{ comm.agentCode }}
+                        </span>
+                      </td>
+                      <td>
+                        <div style="font-weight: 500; color: #1e293b;">{{ comm.customerName }}</div>
+                        <div style="font-size: 0.75rem; color: #94a3b8;">{{ comm.customerEmail }}</div>
+                      </td>
+                      <td style="font-weight: 600;">{{ comm.planName }}</td>
+                      <td>${{ comm.saleAmount }}</td>
+                      <td>
+                        <div style="font-weight: 700; color: #059669;">+${{ comm.commissionAmount }}</div>
+                        <div style="font-size: 0.75rem; color: #64748b;">
+                          @if (comm.commissionType === 'Percentage') {
+                            {{ comm.commissionRate }}%
+                          } @else {
+                            ${{ comm.commissionRate }} flat
+                          }
+                        </div>
+                      </td>
+                      <td>
+                        <span style="background: #f0fdf4; color: #166534; font-size: 0.75rem; font-weight: 600; padding: 2px 8px; border-radius: 12px; border: 1px solid #bbf7d0;">
+                          +{{ comm.bonusAlertsAwarded }} Alerts
+                        </span>
+                      </td>
+                      <td>
+                        @if (comm.status === 'Paid') {
+                          <span style="background: #dbeafe; color: #1e40af; font-size: 0.75rem; font-weight: 700; padding: 4px 10px; border-radius: 12px;">
+                            <i class="fa-solid fa-check-double"></i> Paid
+                          </span>
+                        } @else {
+                          <span style="background: #fef3c7; color: #92400e; font-size: 0.75rem; font-weight: 700; padding: 4px 10px; border-radius: 12px;">
+                            <i class="fa-solid fa-clock"></i> Approved
+                          </span>
+                        }
+                      </td>
+                      <td>
+                        @if (comm.status !== 'Paid') {
+                          <button 
+                            type="button" 
+                            (click)="markCommissionPaid(comm.id)"
+                            [disabled]="markingCommissionId() === comm.id"
+                            style="background: #10b981; color: white; border: none; border-radius: 6px; padding: 6px 12px; font-size: 0.8rem; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 4px;">
+                            <i class="fa-solid fa-hand-holding-dollar"></i> Mark Paid
+                          </button>
+                        } @else {
+                          <span style="font-size: 0.75rem; color: #94a3b8;">
+                            Paid on {{ comm.paidAt | date:'shortDate' }}
+                          </span>
+                        }
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </div>
+      </div>
+    }
+
+    </main>
 
   <!-- Generate Bulk Tags Modal -->
   @if (showGenerateModal()) {
